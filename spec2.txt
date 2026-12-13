@@ -1,0 +1,140 @@
+Design Specification: tpt-weave (Expanded)
+Version: 3.0.0
+Status: Proposed (Phase 20 Additions)
+Ecosystem: tpt-solutions Core Infrastructure
+Scale: 300+ Rust repositories
+1. Purpose and Vision
+tpt-weave is the unified, zero-copy, C-first meta-framework that indexes, binds, verifies, and exposes the entire 300+ repository TPT ecosystem to Python, JavaScript, C, Go, and AI agents (via MCP) — with mathematically verified boundaries and no Apache dependencies.
+It serves a dual purpose:
+Understand the Code (Existing): Indexes Rust workspaces deterministically, builds hierarchical source representations, and delivers optimal, minimal context to AI models.
+Bind and Execute the Code (New): Auto-discovers exported functions, generates C ABI headers and polyglot bindings, enforces formal invariants at the boundary, and safely executes zero-copy operations.
+tpt-weave is the central nervous system of the TPT ecosystem. It transforms 300+ isolated crates into a coherent, discoverable, production-ready platform.
+2. Core Philosophy & Constraints
+2.1. Convention Over Configuration (Meta-Framework)
+At 300 repos, manual FFI is impossible. tpt-weave relies on a single, lightweight annotation (#[weave_export]). The framework auto-discovers, auto-generates, and auto-wires everything else.
+2.2. C-First Universal Contract
+The C ABI is the foundational layer. All polyglot bindings (Python, JS, Go, MCP) are generated from the C ABI, ensuring maximum portability, legacy compatibility, and zero abstraction overhead at the boundary.
+2.3. Zero-Copy by Default
+Data crossing the FFI boundary uses the tpt-strata memory layout. No JSON serialization, no memory duplication, no garbage collection pauses. Pointers and views are passed directly.
+2.4. Strict Boundary Enforcement
+The FFI boundary is a hard membrane. Unverified data from external languages or AI agents is intercepted and validated by tpt-invariant before touching the core logic.
+2.5. The "No Apache" Mandate
+The stack remains entirely free of Apache Foundation dependencies (no Arrow, Parquet, DataFusion). We rely exclusively on MIT, BSD, or dual MIT/Apache-2.0 licensed crates where we retain full sovereignty.
+3. Architectural Overview
+
+[ External Consumers ]
+  C/C++  |  Python  |  JS/TS  |  Go  |  AI Agents (MCP)
+     \        |         |        |         /
+      \       |         |        |        /
+       ============================================
+       |         tpt-weave (The Gateway)          |
+       |  [Sandbox] -> [Verify] -> [Strata]       |  <-- Capability, Invariant, Zero-Copy
+       ============================================
+                      |       |       |
+          ┌───────────┴───────┴───────┴───────────┐
+          │        Rust Core (300+ Repos)         │
+          │  ┌─────────────────────────────────┐  │
+          │  │  tpt-solver, tpt-invariant,     │  │
+          │  │  tpt-gis, tpt-kinetix,          │  │
+          │  │  tpt-pdf, tpt-science, ...      │  │
+          │  └─────────────────────────────────┘  │
+          │                   ↓                   │
+          │        Assembly Kernels (SIMD, ZK)    │  <-- Performance layer
+          └───────────────────────────────────────┘
+                     ↑
+          [ tpt-weave-rust & tpt-weave-graph ]   <-- Auto-discovers #[weave_export]
+
+4. Phase 20 Additions: The FFI & Execution Gateway
+To evolve from a context-retrieval tool to a universal execution gateway, tpt-weave introduces six new capabilities/crates:
+4.1. tpt-weave-bindgen (The Code Generator)
+Purpose: Automatically generate FFI artifacts from the existing tpt-weave-graph.
+Mechanism: Scans the symbol graph for functions tagged with #[weave_export]. Uses a template engine (e.g., askama) to emit:
+Standardized C header files (.h) with extern "C" signatures.
+C++ RAII wrapper headers.
+PyO3 boilerplate for Python.
+napi-rs boilerplate for JavaScript/TypeScript.
+MCP JSON schemas for AI agents.
+Guarantee: Every generated binding follows the exact same zero-copy, error-handling convention.
+4.2. tpt-weave-strata (The Zero-Copy Type Registry)
+Purpose: Bridge the gap between Rust types and the tpt-strata memory layout for FFI.
+Mechanism: Acts as a compile-time registry mapping Rust types to their cross-language FFI equivalents (e.g., StrataBuffer → Python memoryview / JS Uint8Array / C void*).
+Guarantee: Validates at compile-time that any #[weave_export] function only uses FFI-safe, zero-copy compatible types, preventing accidental serialization or memory leaks.
+4.3. tpt-weave-verify (The Execution Boundary)
+Purpose: Integrate tpt-invariant and tpt-solver directly into the MCP and FFI execution path.
+Mechanism: Intercepts calls before execution.
+Pre-condition: Validates input data against #[requires] contracts.
+Post-condition: Validates output against #[ensures] contracts.
+Counter-example: If a check fails, returns a structured error with the exact data point that violated the invariant, allowing AI agents to self-correct.
+4.4. tpt-weave-sandbox (Capability-Based Security)
+Purpose: Strict access control for AI agents and external scripts calling into the 300-repo ecosystem.
+Mechanism: Implements a capability token system. When an MCP client connects, it is granted specific capabilities (e.g., geo:read, media:transcode). tpt-weave-sandbox enforces these permissions at the FFI boundary, completely independent of underlying OS permissions.
+4.5. tpt-weave-telemetry (FFI Observability)
+Purpose: Track usage, performance, and safety across the 300-repo ecosystem.
+Mechanism: A lightweight, zero-allocation tracing layer that logs FFI entry/exit points, invariant pass/fail rates, and memory footprint. Exports to OpenTelemetry or a local tpt-weave dashboard.
+Value: Identifies dead code, measures zero-copy boundary latency, and tracks AI agent hallucination/failure rates.
+4.6. tpt-weave-doctor-ffi (Enhanced CLI Diagnostics)
+Purpose: Extend the existing tpt-weave doctor command to validate the FFI ecosystem.
+Mechanism: A CLI command that scans the workspace and reports:
+"Repo X has #[weave_export] but is missing from the C header manifest."
+"Function Y uses String instead of &str or StrataBuffer, violating zero-copy policy."
+"MCP schema for Repo Z is out of sync with the Rust signature."
+5. The Developer Experience: #[weave_export]
+Developers opt into the ecosystem with a single, declarative macro. No manual FFI code is required.
+
+// In tpt-gis/src/lib.rs
+use tpt_weave::weave_export;
+use tpt_strata::StrataBuffer;
+
+#[weave_export(
+    domain = "geo",
+    capability = "load_cog",
+    description = "Load a Cloud-Optimized GeoTIFF with zero-copy memory mapping",
+    requires = "path.is_valid()",
+    ensures = "result.len() > 0"
+)]
+pub fn load_cog(path: &str) -> StrataBuffer {
+    // Implementation uses tpt-strata for zero-copy allocation
+}
+
+When tpt-weave bindgen runs, it reads this macro and automatically generates the C header, the Python wrapper, the JS wrapper, and the MCP tool schema.
+6. Execution Flow Example: AI Agent Calling a Function
+When an AI agent uses MCP to call geo_load_cog, the following sequence occurs entirely within tpt-weave:
+MCP Request: Agent sends {"name": "geo_load_cog", "arguments": {"path": "satellite.tif"}}.
+Sandbox Check (tpt-weave-sandbox): Verifies the agent's session token has the geo:read capability. If not, rejects immediately.
+Pre-Verification (tpt-weave-verify): Checks if "satellite.tif" satisfies the #[requires] contract.
+Execution: Calls the underlying Rust function, which allocates a StrataBuffer (zero-copy memory mapping).
+Post-Verification (tpt-weave-verify): Confirms the returned buffer length is > 0 per the #[ensures] contract.
+Telemetry (tpt-weave-telemetry): Logs the successful execution, latency, and memory footprint.
+Response: Returns a zero-copy reference (or serialized summary, depending on client capability) to the agent.
+7. Dependency Policy (The "No Apache" Mandate)
+Banned Dependencies
+arrow, arrow2 (Apache Arrow)
+parquet (Apache Parquet)
+datafusion (Apache DataFusion)
+Any crate explicitly maintained by the Apache Software Foundation.
+Allowed Dependencies (Examples)
+FFI & Memory: zerocopy, bytemuck, rkyv, libc
+Language Bindings: pyo3, napi, wasm-bindgen
+Code Generation: askama, syn, quote, proc-macro2
+Async/Telemetry: tokio, tracing, opentelemetry
+MCP/Networking: rmcp (existing), axum, tokio-tungstenite
+8. Implementation Roadmap: Phase 20
+Phase 20 transitions tpt-weave from context-retrieval to universal execution.
+20.1: Type Registry (tpt-weave-strata)
+Define the FFI-safe type mappings and compile-time validation for #[weave_export].
+20.2: Code Generator (tpt-weave-bindgen)
+Build the template engine to read tpt-weave-graph and emit C headers, PyO3/napi-rs wrappers, and MCP schemas.
+20.3: Execution Boundary (tpt-weave-verify)
+Integrate tpt-invariant pre/post-condition checking into the MCP tool execution path.
+20.4: Capability Security (tpt-weave-sandbox)
+Implement token-based access control for MCP sessions and external FFI callers.
+20.5: Observability (tpt-weave-telemetry)
+Add zero-allocation tracing for FFI entry/exit, invariant failures, and latency.
+20.6: CLI Diagnostics (tpt-weave-doctor-ffi)
+Extend the doctor command to validate FFI safety, schema sync, and zero-copy compliance across all 300 repos.
+20.7: Pilot Integration
+Apply #[weave_export] to 3 representative repos (e.g., tpt-gis, tpt-kinetix, tpt-solver) and validate the end-to-end Python/JS/MCP pipeline.
+9. Summary
+By adding these Phase 20 capabilities, tpt-weave evolves from a brilliant context-retrieval tool into the central nervous system of the entire TPT ecosystem.
+It will not only understand your 300 repos, but it will also safely bind, verify, and execute them for any language or AI agent, with zero manual boilerplate and absolute adherence to your zero-copy, C-first, no-Apache philosophy.
+You go from "I have 300 repos and no unified way to use them" to "I have a single, self-documenting, mathematically verified platform that spans 300 domains, accessible from C, Python, JS, Go, and AI agents."
