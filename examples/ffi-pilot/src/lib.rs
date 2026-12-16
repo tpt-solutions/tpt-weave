@@ -7,6 +7,7 @@
 use tpt_weave_strata::StrataBuffer;
 
 /// The generated C ABI and gateway registration (written by `tpt-weave bindgen`).
+#[rustfmt::skip]
 #[path = "../ffi/tpt_weave_ffi.rs"]
 pub mod tpt_weave_ffi;
 

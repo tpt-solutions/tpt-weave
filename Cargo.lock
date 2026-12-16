@@ -1187,6 +1187,9 @@ dependencies = [
 name = "tpt-weave-ffi-pilot"
 version = "0.1.0"
 dependencies = [
+ "rmcp",
+ "serde_json",
+ "tokio",
  "tpt-weave-gateway",
  "tpt-weave-macros",
  "tpt-weave-strata",

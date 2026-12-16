@@ -25,8 +25,26 @@
       },
       "name": "geo_load_cog",
       "outputSchema": {
-        "contentEncoding": "base64",
-        "type": "string"
+        "properties": {
+          "len": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "preview": {
+            "items": {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 64,
+            "type": "array"
+          }
+        },
+        "required": [
+          "len",
+          "preview"
+        ],
+        "type": "object"
       }
     },
     {
@@ -43,8 +61,12 @@
         "additionalProperties": false,
         "properties": {
           "data": {
-            "contentEncoding": "base64",
-            "type": "string"
+            "items": {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
           }
         },
         "required": [

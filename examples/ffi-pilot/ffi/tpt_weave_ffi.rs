@@ -29,13 +29,7 @@ pub fn gateway() -> &'static Gateway {
 
 /// `tpt-weave-ffi-pilot::load_cog` — capability `geo:load_cog`. Load a Cloud-Optimized GeoTIFF with zero-copy memory mapping
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn tpt_geo_load_cog(
-    token_ptr: *const u8,
-    token_len: usize,
-    path_ptr: *const u8,
-    path_len: usize,
-    out: *mut ::tpt_weave_strata::StrataBuffer,
-) -> i32 {
+pub unsafe extern "C" fn tpt_geo_load_cog(token_ptr: *const u8, token_len: usize, path_ptr: *const u8, path_len: usize, out: *mut ::tpt_weave_strata::StrataBuffer) -> i32 {
     unsafe {
         if out.is_null() {
             return status::ERR_INPUT;
@@ -64,13 +58,7 @@ pub unsafe extern "C" fn tpt_geo_load_cog(
 
 /// `tpt-weave-ffi-pilot::checksum` — capability `math:checksum`. Adler-32 checksum of a byte buffer
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn tpt_math_checksum(
-    token_ptr: *const u8,
-    token_len: usize,
-    data_ptr: *const u8,
-    data_len: usize,
-    out: *mut u32,
-) -> i32 {
+pub unsafe extern "C" fn tpt_math_checksum(token_ptr: *const u8, token_len: usize, data_ptr: *const u8, data_len: usize, out: *mut u32) -> i32 {
     unsafe {
         if out.is_null() {
             return status::ERR_INPUT;
@@ -99,14 +87,7 @@ pub unsafe extern "C" fn tpt_math_checksum(
 
 /// `tpt-weave-ffi-pilot::clamp_step` — capability `solver:clamp_step`. Clamp one integration step into [min, max]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn tpt_solver_clamp_step(
-    token_ptr: *const u8,
-    token_len: usize,
-    step: f64,
-    min: f64,
-    max: f64,
-    out: *mut f64,
-) -> i32 {
+pub unsafe extern "C" fn tpt_solver_clamp_step(token_ptr: *const u8, token_len: usize, step: f64, min: f64, max: f64, out: *mut f64) -> i32 {
     unsafe {
         if out.is_null() {
             return status::ERR_INPUT;
@@ -119,16 +100,73 @@ pub unsafe extern "C" fn tpt_solver_clamp_step(
             token,
             "clamp_step",
             Origin::Ffi,
-            &[
-                ("step", Value::Float(step as f64)),
-                ("min", Value::Float(min as f64)),
-                ("max", Value::Float(max as f64)),
-            ],
+            &[("step", Value::Float(step as f64)), ("min", Value::Float(min as f64)), ("max", Value::Float(max as f64))],
             || Ok(crate::solver::clamp_step(step, min, max)),
             |result| Some(Value::Float(*result as f64)),
         ) {
             Ok(result) => ffi::write_out(out, result),
             Err(error) => error.status_code(),
+        }
+    }
+}
+
+/// The MCP tool list (`tools/list`), as generated from the exports.
+pub const MCP_TOOLS: &str = include_str!("mcp-tools.json");
+
+/// Calls an export by MCP tool name (`tools/call`).
+///
+/// Arguments are decoded from JSON and the call goes through the gateway with
+/// origin MCP, so the capability check, contracts and telemetry all apply.
+/// Results are JSON; byte results are summaries.
+pub fn mcp_call(
+    token: &str,
+    tool: &str,
+    arguments: &serde_json::Value,
+) -> Result<serde_json::Value, ::tpt_weave_gateway::GatewayError> {
+    use tpt_weave_gateway::mcp;
+
+    unsafe {
+        match tool {
+            "geo_load_cog" => {
+                let path = mcp::arg_str(arguments, "path")?;
+                let result = gateway().invoke(
+                    token,
+                    "load_cog",
+                    Origin::Mcp,
+                    &[("path", Value::Str(path))],
+                    || Ok(crate::geo::load_cog(path)),
+                    |result| Some(Value::Bytes(result.as_slice())),
+                )?;
+                Ok(mcp::buffer_summary(&result))
+            }
+            "math_checksum" => {
+                let data_bytes = mcp::arg_bytes(arguments, "data")?;
+            let data = data_bytes.as_slice();
+                let result = gateway().invoke(
+                    token,
+                    "checksum",
+                    Origin::Mcp,
+                    &[("data", Value::Bytes(data))],
+                    || Ok(crate::math::checksum(data)),
+                    |result| Some(Value::Int(*result as i64)),
+                )?;
+                Ok(serde_json::Value::from(result))
+            }
+            "solver_clamp_step" => {
+                let step = mcp::arg_f64(arguments, "step")? as f64;
+                let min = mcp::arg_f64(arguments, "min")? as f64;
+                let max = mcp::arg_f64(arguments, "max")? as f64;
+                let result = gateway().invoke(
+                    token,
+                    "clamp_step",
+                    Origin::Mcp,
+                    &[("step", Value::Float(step as f64)), ("min", Value::Float(min as f64)), ("max", Value::Float(max as f64))],
+                    || Ok(crate::solver::clamp_step(step, min, max)),
+                    |result| Some(Value::Float(*result as f64)),
+                )?;
+                Ok(serde_json::Value::from(result))
+            }
+            other => Err(::tpt_weave_gateway::GatewayError::UnknownExport(other.to_string())),
         }
     }
 }
