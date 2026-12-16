@@ -1184,6 +1184,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "tpt-weave-ffi-pilot"
+version = "0.1.0"
+dependencies = [
+ "tpt-weave-gateway",
+ "tpt-weave-macros",
+ "tpt-weave-strata",
+]
+
+[[package]]
 name = "tpt-weave-gateway"
 version = "0.1.0"
 dependencies = [

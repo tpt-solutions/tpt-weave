@@ -596,6 +596,103 @@ Only pursue the stretch target if task success remains stable.
 - [ ] GitHub release.
 - [ ] Add project to TPT open-source catalogue.
 
+## Phase 21 — FFI and Execution Gateway (spec2, "Phase 20 Additions")
+
+Source: `spec2.txt` (Design Specification v3.0.0). The spec labels this work
+"Phase 20"; that number is already used by the Release phase above, so it is
+tracked here as Phase 21. Roadmap items 20.1–20.7 in the spec map to 21.1–21.7.
+
+Status (2026-12-16): implemented in `tpt-weave-strata`, `tpt-weave-macros`, `tpt-weave-verify`,
+`tpt-weave-sandbox`, `tpt-weave-telemetry`, `tpt-weave-gateway`, `tpt-weave-bindgen`, the `tpt-weave bindgen`
+command, the FFI doctor checks, and `examples/ffi-pilot`. See `docs/ffi.md` for what was run and what was not.
+Open items, left unchecked on purpose: the tpt-strata layout and memoryview/Uint8Array zero-copy (the Python
+and JS paths copy); the askama template engine (we use format strings); tpt-invariant and tpt-solver
+integration; MCP server routing and per-client grants (the gateway exists but no MCP host registers exports);
+the MCP zero-copy vs summary response choice; the C ABI carrying counter-example text; telemetry entry tracing,
+OpenTelemetry delivery and the dashboard being served; the pilot on tpt-gis and tpt-kinetix (not in this
+workspace) and tpt-solver (not modified); JS and MCP end-to-end validation; and the check across all 300 repos.
+
+
+### 21.1 — Type Registry (tpt-weave-strata)
+
+- [x] Create tpt-weave-strata crate.
+- [ ] Define FFI-safe type mappings for the tpt-strata memory layout.
+- [ ] Map StrataBuffer to Python memoryview, JS Uint8Array, and C void*.
+- [x] Validate at compile time that #[weave_export] functions use only FFI-safe, zero-copy types.
+- [x] Reject String and other serializing or owning types at the boundary.
+
+### 21.2 — Code Generator (tpt-weave-bindgen)
+
+- [x] Create tpt-weave-bindgen crate.
+- [x] Read exported symbols from tpt-weave-graph (functions tagged #[weave_export]).
+- [ ] Integrate a template engine (e.g. askama).
+- [x] Emit standardized C headers (.h) with extern "C" signatures.
+- [x] Emit C++ RAII wrapper headers.
+- [x] Emit PyO3 boilerplate for Python.
+- [x] Emit napi-rs boilerplate for JavaScript/TypeScript.
+- [x] Emit MCP JSON schemas for AI agents.
+- [x] Ensure every generated binding follows the same zero-copy and error-handling convention.
+
+### 21.3 — Execution Boundary (tpt-weave-verify)
+
+- [x] Create tpt-weave-verify crate.
+- [ ] Integrate tpt-invariant and tpt-solver into the MCP and FFI execution path.
+- [x] Intercept calls before execution.
+- [x] Validate inputs against #[requires] contracts (pre-condition).
+- [x] Validate outputs against #[ensures] contracts (post-condition).
+- [x] Return structured counter-example errors naming the exact data point that violated the invariant.
+- [ ] Integrate pre/post checks into the MCP tool execution path.
+
+### 21.4 — Capability Security (tpt-weave-sandbox)
+
+- [x] Create tpt-weave-sandbox crate.
+- [x] Implement capability tokens (e.g. geo:read, media:transcode).
+- [ ] Grant capabilities to each MCP client on connect.
+- [x] Enforce capabilities at the FFI boundary, independent of OS permissions.
+- [x] Reject unauthorized calls immediately, before verification or execution.
+- [x] Apply token-based access control to external FFI callers.
+
+### 21.5 — Observability (tpt-weave-telemetry)
+
+- [x] Create tpt-weave-telemetry crate.
+- [ ] Add a zero-allocation tracing layer for FFI entry and exit points.
+- [x] Record invariant pass/fail rates.
+- [x] Record memory footprint.
+- [x] Record zero-copy boundary latency.
+- [ ] Export to OpenTelemetry.
+- [ ] Export to a local tpt-weave dashboard.
+- [x] Report dead-code candidates from call telemetry.
+- [x] Track AI agent failure rates.
+
+### 21.6 — CLI Diagnostics (tpt-weave-doctor-ffi)
+
+- [x] Extend the `tpt-weave doctor` command with FFI checks.
+- [x] Report repos with #[weave_export] that are missing from the C header manifest.
+- [x] Report functions using String instead of &str or StrataBuffer.
+- [x] Report MCP schemas that are out of sync with the Rust signature.
+- [ ] Check FFI safety, schema sync, and zero-copy compliance across all 300 repos.
+
+### 21.7 — Pilot Integration
+
+- [ ] Apply #[weave_export] to tpt-gis.
+- [ ] Apply #[weave_export] to tpt-kinetix.
+- [ ] Apply #[weave_export] to tpt-solver.
+- [ ] Validate the end-to-end Python pipeline on the pilot repos.
+- [ ] Validate the end-to-end JS pipeline on the pilot repos.
+- [ ] Validate the end-to-end MCP pipeline on the pilot repos.
+
+### Developer experience and execution flow
+
+- [x] Implement the #[weave_export] attribute macro (domain, capability, description, requires, ensures).
+- [x] Make bindgen read #[weave_export] metadata and generate the C header, Python wrapper, JS wrapper, and MCP tool schema.
+- [ ] Implement the MCP call path: sandbox check, pre-verification, execution, post-verification, telemetry, response.
+- [ ] Return a zero-copy reference or a serialized summary, depending on client capability.
+
+### Dependency policy
+
+- [x] Add a check that rejects banned dependencies (arrow, arrow2, parquet, datafusion, and any Apache Software Foundation crate).
+- [x] Use only allowed dependency categories (zerocopy, bytemuck, rkyv, libc, pyo3, napi, wasm-bindgen, askama, syn, quote, proc-macro2, tokio, tracing, opentelemetry, rmcp, axum, tokio-tungstenite).
+
 ## Initial Implementation Order
 
 Do not attempt the whole system at once.

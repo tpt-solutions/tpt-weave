@@ -1,0 +1,54 @@
+{
+  "exports": [
+    {
+      "c_prototype": "int32_t tpt_geo_load_cog(const uint8_t* token_ptr, size_t token_len, const uint8_t* path_ptr, size_t path_len, TpttStrataBuffer* out);",
+      "c_symbol": "tpt_geo_load_cog",
+      "capability": "geo:load_cog",
+      "domain": "geo",
+      "file": "examples/ffi-pilot/src/lib.rs",
+      "line": 26,
+      "mcp_fnv": "72d4d4dfa8119417",
+      "module": "geo",
+      "name": "load_cog",
+      "package": "tpt-weave-ffi-pilot",
+      "tool": "geo_load_cog"
+    },
+    {
+      "c_prototype": "int32_t tpt_math_checksum(const uint8_t* token_ptr, size_t token_len, const uint8_t* data_ptr, size_t data_len, uint32_t* out);",
+      "c_symbol": "tpt_math_checksum",
+      "capability": "math:checksum",
+      "domain": "math",
+      "file": "examples/ffi-pilot/src/lib.rs",
+      "line": 39,
+      "mcp_fnv": "e1d307e79129d0ba",
+      "module": "math",
+      "name": "checksum",
+      "package": "tpt-weave-ffi-pilot",
+      "tool": "math_checksum"
+    },
+    {
+      "c_prototype": "int32_t tpt_solver_clamp_step(const uint8_t* token_ptr, size_t token_len, double step, double min, double max, double* out);",
+      "c_symbol": "tpt_solver_clamp_step",
+      "capability": "solver:clamp_step",
+      "domain": "solver",
+      "file": "examples/ffi-pilot/src/lib.rs",
+      "line": 59,
+      "mcp_fnv": "25279d38ec4fd0c1",
+      "module": "solver",
+      "name": "clamp_step",
+      "package": "tpt-weave-ffi-pilot",
+      "tool": "solver_clamp_step"
+    }
+  ],
+  "files": [
+    "tpt_weave_exports.h",
+    "tpt_weave_exports.hpp",
+    "tpt_weave_ffi.rs",
+    "tpt_weave_pyo3.rs",
+    "tpt_weave_napi.rs",
+    "mcp-tools.json"
+  ],
+  "generator": "tpt-weave-bindgen",
+  "host": "tpt-weave-ffi-pilot",
+  "schema": 1
+}

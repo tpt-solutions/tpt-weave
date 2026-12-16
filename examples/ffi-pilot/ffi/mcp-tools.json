@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "tools": [
+    {
+      "annotations": {
+        "tpt_weave": {
+          "c_symbol": "tpt_geo_load_cog",
+          "capability": "geo:load_cog",
+          "ensures": "result.len() > 0",
+          "requires": "path.is_valid()"
+        }
+      },
+      "description": "Load a Cloud-Optimized GeoTIFF with zero-copy memory mapping",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "name": "geo_load_cog",
+      "outputSchema": {
+        "contentEncoding": "base64",
+        "type": "string"
+      }
+    },
+    {
+      "annotations": {
+        "tpt_weave": {
+          "c_symbol": "tpt_math_checksum",
+          "capability": "math:checksum",
+          "ensures": null,
+          "requires": null
+        }
+      },
+      "description": "Adler-32 checksum of a byte buffer",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "contentEncoding": "base64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "name": "math_checksum",
+      "outputSchema": {
+        "type": "integer"
+      }
+    },
+    {
+      "annotations": {
+        "tpt_weave": {
+          "c_symbol": "tpt_solver_clamp_step",
+          "capability": "solver:clamp_step",
+          "ensures": "result >= min && result <= max",
+          "requires": "max <= 1000.0 && min >= -1000.0"
+        }
+      },
+      "description": "Clamp one integration step into [min, max]",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "max": {
+            "type": "number"
+          },
+          "min": {
+            "type": "number"
+          },
+          "step": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "step",
+          "min",
+          "max"
+        ],
+        "type": "object"
+      },
+      "name": "solver_clamp_step",
+      "outputSchema": {
+        "type": "number"
+      }
+    }
+  ]
+}

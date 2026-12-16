@@ -21,6 +21,7 @@ members = [
     "crates/tpt-weave-telemetry",
     "crates/tpt-weave-gateway",
     "crates/tpt-weave-bindgen",
+    "examples/ffi-pilot",
 ]
 
 [workspace.package]

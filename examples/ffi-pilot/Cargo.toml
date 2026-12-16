@@ -1,0 +1,22 @@
+[package]
+name = "tpt-weave-ffi-pilot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+description = "Pilot host: #[weave_export] functions exposed through the tpt-weave FFI gateway"
+publish = false
+
+[lib]
+name = "tpt_weave_ffi_pilot"
+path = "src/lib.rs"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+tpt-weave-macros.workspace = true
+tpt-weave-strata.workspace = true
+tpt-weave-gateway.workspace = true
