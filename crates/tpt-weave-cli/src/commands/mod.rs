@@ -1,6 +1,7 @@
 //! Subcommand dispatch and per-command implementations.
 
 mod adopt;
+mod bindgen;
 mod cache;
 mod context;
 mod diff;
@@ -60,6 +61,7 @@ pub fn dispatch(cli: &Cli) -> Result<Rendered, CliError> {
         Command::Init { force } => init::run(cli, *force),
         Command::Index { full } => index::run(cli, *full),
         Command::Doctor => doctor::run(cli),
+        Command::Bindgen { out, host } => bindgen::run(cli, out.as_deref(), host.as_deref()),
         Command::Overview => overview::run(cli),
         Command::Symbol { name } => symbol::run(cli, name),
         Command::Refs { name } => refs::run(cli, name),

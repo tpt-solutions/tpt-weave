@@ -1094,6 +1094,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 
 [[package]]
+name = "tpt-weave-bindgen"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "syn 2.0.119",
+ "toml",
+ "tpt-weave-core",
+ "tpt-weave-gateway",
+ "tpt-weave-graph",
+ "tpt-weave-rust",
+ "tpt-weave-strata",
+ "tpt-weave-verify",
+]
+
+[[package]]
 name = "tpt-weave-cache"
 version = "0.1.0"
 dependencies = [
@@ -1108,6 +1124,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tpt-weave-bindgen",
  "tpt-weave-cache",
  "tpt-weave-context",
  "tpt-weave-core",

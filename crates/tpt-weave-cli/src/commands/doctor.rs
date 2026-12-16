@@ -144,6 +144,24 @@ pub fn run(cli: &Cli) -> Result<Rendered, CliError> {
         }
     }
 
+    // --- FFI exports and dependency policy -------------------------------
+    if let Ok(graph) = RepositoryGraph::load(&graph_path) {
+        for finding in tpt_weave_bindgen::doctor_findings(&graph, &root) {
+            checks.push(if finding.ok {
+                Check::pass(finding.check, finding.detail)
+            } else {
+                Check::fail(finding.check, finding.detail, finding.exit_code)
+            });
+        }
+        for finding in tpt_weave_bindgen::policy_findings(&root, &graph) {
+            checks.push(if finding.ok {
+                Check::pass(finding.check, finding.detail)
+            } else {
+                Check::fail(finding.check, finding.detail, finding.exit_code)
+            });
+        }
+    }
+
     // --- provider config --------------------------------------------------
     if let Some(manifest) = manifest.as_ref() {
         match (manifest.provider.validate(), manifest.jev.validate()) {

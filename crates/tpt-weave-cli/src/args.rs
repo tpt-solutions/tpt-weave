@@ -73,6 +73,11 @@ pub enum Command {
     },
     /// Run a reproducible experiment command.
     Experiment { action: ExperimentAction },
+    /// Generate C, C++, PyO3, napi-rs and MCP bindings from #[weave_export].
+    Bindgen {
+        out: Option<String>,
+        host: Option<String>,
+    },
     /// Print usage and exit 0.
     Help,
     /// Print version and exit 0.
@@ -221,6 +226,20 @@ fn apply_flag(
                 }
             }
         }
+        "--out" => {
+            let value = raw.next_value("--out")?;
+            match command {
+                Some(Command::Bindgen { out, .. }) => *out = Some(value),
+                _ => return Err(CliError::usage("`--out` is only valid with `bindgen`")),
+            }
+        }
+        "--host" => {
+            let value = raw.next_value("--host")?;
+            match command {
+                Some(Command::Bindgen { host, .. }) => *host = Some(value),
+                _ => return Err(CliError::usage("`--host` is only valid with `bindgen`")),
+            }
+        }
         "--full" => match command {
             Some(Command::Index { full }) => *full = true,
             _ => return Err(CliError::usage("`--full` is only valid with `index`")),
@@ -282,6 +301,10 @@ fn parse_command(name: &str, raw: &mut Args) -> Result<Command, CliError> {
         "init" => Command::Init { force: false },
         "index" => Command::Index { full: false },
         "doctor" => Command::Doctor,
+        "bindgen" => Command::Bindgen {
+            out: None,
+            host: None,
+        },
         "overview" => Command::Overview,
         "symbol" => Command::Symbol {
             name: require_arg(raw, "symbol", "<name>")?,

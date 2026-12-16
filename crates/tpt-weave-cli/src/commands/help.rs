@@ -14,7 +14,9 @@ Commands:
   adopt                     onboard: init + index + register + baseline + doctor
   init                      write .tpt-weave/manifest.toml + .gitignore (--force)
   index                     build/refresh the deterministic index (--full to rebuild)
-  doctor                    validate manifest, index freshness, git and provider
+  doctor                    validate manifest, index freshness, git, provider and FFI exports
+  bindgen [--out DIR] [--host PKG]
+                            generate C/C++/PyO3/napi/MCP bindings from #[weave_export]
   overview                  level-0 repository overview
   symbol <name>             symbol lookup
   refs <name>               references to a symbol

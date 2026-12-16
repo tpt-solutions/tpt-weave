@@ -20,6 +20,7 @@ members = [
     "crates/tpt-weave-sandbox",
     "crates/tpt-weave-telemetry",
     "crates/tpt-weave-gateway",
+    "crates/tpt-weave-bindgen",
 ]
 
 [workspace.package]
@@ -57,6 +58,7 @@ tpt-weave-verify = { version = "0.1.0", path = "crates/tpt-weave-verify" }
 tpt-weave-sandbox = { version = "0.1.0", path = "crates/tpt-weave-sandbox" }
 tpt-weave-telemetry = { version = "0.1.0", path = "crates/tpt-weave-telemetry" }
 tpt-weave-gateway = { version = "0.1.0", path = "crates/tpt-weave-gateway" }
+tpt-weave-bindgen = { version = "0.1.0", path = "crates/tpt-weave-bindgen" }
 rmcp = { version = "3.4", default-features = false, features = [
     "server",
     "transport-io",

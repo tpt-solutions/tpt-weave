@@ -1,0 +1,31 @@
+[package]
+name = "tpt-weave-bindgen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+description = "Generates C, C++, PyO3, napi-rs and MCP bindings from #[weave_export] symbols"
+keywords = ["ffi", "bindings", "codegen", "mcp"]
+categories = ["development-tools::ffi"]
+# Publication happens in Phase 20 (todo.md); prevent accidental publishes.
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+syn.workspace = true
+tpt-weave-core.workspace = true
+tpt-weave-graph.workspace = true
+tpt-weave-rust.workspace = true
+tpt-weave-strata.workspace = true
+tpt-weave-verify.workspace = true
+tpt-weave-gateway.workspace = true
+
+[lib]
+name = "tpt_weave_bindgen"
+path = "src/lib.rs"

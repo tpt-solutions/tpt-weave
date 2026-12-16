@@ -27,6 +27,7 @@ tpt-weave-tools.workspace = true
 tpt-weave-cache.workspace = true
 tpt-weave-decisions.workspace = true
 tpt-weave-eval.workspace = true
+tpt-weave-bindgen.workspace = true
 
 [lib]
 name = "tpt_weave_cli"
