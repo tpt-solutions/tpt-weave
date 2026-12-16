@@ -1,0 +1,22 @@
+[package]
+name = "tpt-weave-verify"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+description = "Pre/post-condition checking at the tpt-weave execution boundary"
+keywords = ["contracts", "verification", "ffi", "ai-agents"]
+categories = ["development-tools"]
+# Publication happens in Phase 20 (todo.md); prevent accidental publishes.
+publish = false
+
+[dependencies]
+serde.workspace = true
+
+[lib]
+name = "tpt_weave_verify"
+path = "src/lib.rs"

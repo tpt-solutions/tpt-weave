@@ -1,0 +1,25 @@
+[package]
+name = "tpt-weave-strata"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+description = "FFI-safe type registry and #[weave_export] metadata for tpt-weave"
+keywords = ["ffi", "zero-copy", "bindings", "rust"]
+categories = ["development-tools::ffi"]
+# Publication happens in Phase 20 (todo.md); prevent accidental publishes.
+publish = false
+
+[dependencies]
+serde.workspace = true
+syn.workspace = true
+quote.workspace = true
+proc-macro2.workspace = true
+
+[lib]
+name = "tpt_weave_strata"
+path = "src/lib.rs"

@@ -1,0 +1,23 @@
+[package]
+name = "tpt-weave-sandbox"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+description = "Capability-token access control for tpt-weave MCP sessions and FFI callers"
+keywords = ["capabilities", "security", "ffi", "ai-agents"]
+categories = ["development-tools"]
+# Publication happens in Phase 20 (todo.md); prevent accidental publishes.
+publish = false
+
+[dependencies]
+serde.workspace = true
+tpt-weave-core.workspace = true
+
+[lib]
+name = "tpt_weave_sandbox"
+path = "src/lib.rs"

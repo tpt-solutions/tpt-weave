@@ -1167,6 +1167,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tpt-weave-gateway"
+version = "0.1.0"
+dependencies = [
+ "tpt-weave-sandbox",
+ "tpt-weave-strata",
+ "tpt-weave-telemetry",
+ "tpt-weave-verify",
+]
+
+[[package]]
 name = "tpt-weave-graph"
 version = "0.1.0"
 dependencies = [
@@ -1184,6 +1194,16 @@ dependencies = [
  "serde",
  "serde_json",
  "tpt-weave-core",
+]
+
+[[package]]
+name = "tpt-weave-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "tpt-weave-strata",
 ]
 
 [[package]]
@@ -1227,12 +1247,45 @@ dependencies = [
 ]
 
 [[package]]
+name = "tpt-weave-sandbox"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "tpt-weave-core",
+]
+
+[[package]]
+name = "tpt-weave-strata"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "tpt-weave-telemetry"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "tpt-weave-tools"
 version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
  "tpt-weave-context",
+]
+
+[[package]]
+name = "tpt-weave-verify"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

@@ -1,0 +1,25 @@
+[package]
+name = "tpt-weave-gateway"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+description = "Execution gateway: sandbox, contracts and telemetry around every tpt-weave call"
+keywords = ["ffi", "gateway", "mcp", "ai-agents"]
+categories = ["development-tools::ffi"]
+# Publication happens in Phase 20 (todo.md); prevent accidental publishes.
+publish = false
+
+[dependencies]
+tpt-weave-strata.workspace = true
+tpt-weave-sandbox.workspace = true
+tpt-weave-verify.workspace = true
+tpt-weave-telemetry.workspace = true
+
+[lib]
+name = "tpt_weave_gateway"
+path = "src/lib.rs"
