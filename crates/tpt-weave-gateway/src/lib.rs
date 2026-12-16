@@ -11,6 +11,7 @@
 //! never runs the body (pre) and never returns the result (post).
 
 pub mod ffi;
+pub mod mcp;
 
 use std::collections::HashMap;
 use std::fmt;
@@ -49,6 +50,8 @@ pub enum GatewayError {
     Contract(String),
     /// The function itself reported an error.
     Handler(String),
+    /// An argument was missing or had the wrong JSON type (MCP path).
+    Input(String),
 }
 
 impl GatewayError {
@@ -62,6 +65,7 @@ impl GatewayError {
             GatewayError::PostCondition(_) => status::ERR_POST,
             GatewayError::Contract(_) => status::ERR_PRE,
             GatewayError::Handler(_) => status::ERR_HANDLER,
+            GatewayError::Input(_) => status::ERR_INPUT,
         }
     }
 
@@ -73,6 +77,8 @@ impl GatewayError {
             GatewayError::PreCondition(_) => Outcome::PreFailed,
             GatewayError::PostCondition(_) => Outcome::PostFailed,
             GatewayError::Contract(_) | GatewayError::Handler(_) => Outcome::HandlerFailed,
+            // Rejected before the call started, so it is not counted.
+            GatewayError::Input(_) => return None,
         })
     }
 
@@ -98,7 +104,9 @@ impl GatewayError {
                     bindings.join(", ")
                 )
             }
-            GatewayError::Contract(message) | GatewayError::Handler(message) => message.clone(),
+            GatewayError::Contract(message)
+            | GatewayError::Handler(message)
+            | GatewayError::Input(message) => message.clone(),
         }
     }
 }

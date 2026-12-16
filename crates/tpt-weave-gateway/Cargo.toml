@@ -15,6 +15,7 @@ categories = ["development-tools::ffi"]
 publish = false
 
 [dependencies]
+serde_json.workspace = true
 tpt-weave-strata.workspace = true
 tpt-weave-sandbox.workspace = true
 tpt-weave-verify.workspace = true

@@ -183,10 +183,32 @@ fn json_schema(ty: FfiType) -> Value {
         FfiType::Scalar(Scalar::F32 | Scalar::F64) => json!({"type": "number"}),
         FfiType::Scalar(_) => json!({"type": "integer"}),
         FfiType::StrRef => json!({"type": "string"}),
-        FfiType::BytesRef | FfiType::StrataBuffer => {
-            json!({"type": "string", "contentEncoding": "base64"})
-        }
+        FfiType::BytesRef | FfiType::StrataBuffer => byte_array_schema(),
         FfiType::Unit => json!({"type": "null"}),
+    }
+}
+
+/// Bytes travel as JSON arrays of integers 0..=255 (no base64 needed).
+fn byte_array_schema() -> Value {
+    json!({"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 255}})
+}
+
+/// Results: a buffer is returned as a bounded summary, not the whole payload.
+fn json_output_schema(ty: FfiType) -> Value {
+    match ty {
+        FfiType::StrataBuffer => json!({
+            "type": "object",
+            "properties": {
+                "len": {"type": "integer", "minimum": 0},
+                "preview": {
+                    "type": "array",
+                    "items": {"type": "integer", "minimum": 0, "maximum": 255},
+                    "maxItems": tpt_weave_gateway::mcp::PREVIEW_BYTES,
+                },
+            },
+            "required": ["len", "preview"],
+        }),
+        other => json_schema(other),
     }
 }
 
@@ -367,7 +389,123 @@ fn rust_shim(exports: &[ExportSpec], host: &str) -> String {
         out.push_str(&rust_shim_fn(export, host));
         out.push('\n');
     }
+    out.push_str(&rust_mcp_dispatch(exports, host));
     out
+}
+
+/// `MCP_TOOLS` and `mcp_call`: the MCP side of the same gateway path.
+fn rust_mcp_dispatch(exports: &[ExportSpec], host: &str) -> String {
+    let mut out = String::new();
+    out.push_str(
+        "/// The MCP tool list (`tools/list`), as generated from the exports.\n\
+         pub const MCP_TOOLS: &str = include_str!(\"mcp-tools.json\");\n\n\
+         /// Calls an export by MCP tool name (`tools/call`).\n\
+         ///\n\
+         /// Arguments are decoded from JSON and the call goes through the gateway with\n\
+         /// origin MCP, so the capability check, contracts and telemetry all apply.\n\
+         /// Results are JSON; byte results are summaries.\n\
+         pub fn mcp_call(\n    token: &str,\n    tool: &str,\n    arguments: &serde_json::Value,\n) -> Result<serde_json::Value, ::tpt_weave_gateway::GatewayError> {\n    \
+         use tpt_weave_gateway::mcp;\n\n    unsafe {\n        match tool {\n",
+    );
+    for export in exports {
+        out.push_str(&rust_mcp_arm(export, host));
+    }
+    out.push_str(
+        "            other => Err(::tpt_weave_gateway::GatewayError::UnknownExport(other.to_string())),\n        }\n    }\n}\n",
+    );
+    out
+}
+
+fn rust_mcp_arm(export: &ExportSpec, host: &str) -> String {
+    let mut decode = String::new();
+    let mut inputs = Vec::new();
+    let mut call_args = Vec::new();
+    for param in &export.params {
+        let n = &param.name;
+        let line = match param.ty {
+            FfiType::Scalar(Scalar::Bool) => {
+                format!("let {n} = mcp::arg_bool(arguments, \"{n}\")?;")
+            }
+            FfiType::Scalar(Scalar::F32 | Scalar::F64) => {
+                format!(
+                    "let {n} = mcp::arg_f64(arguments, \"{n}\")? as {};",
+                    param_rust(param)
+                )
+            }
+            FfiType::Scalar(
+                Scalar::U8 | Scalar::U16 | Scalar::U32 | Scalar::U64 | Scalar::Usize,
+            ) => {
+                format!(
+                    "let {n} = mcp::arg_u64(arguments, \"{n}\")? as {};",
+                    param_rust(param)
+                )
+            }
+            FfiType::Scalar(_) => {
+                format!(
+                    "let {n} = mcp::arg_i64(arguments, \"{n}\")? as {};",
+                    param_rust(param)
+                )
+            }
+            FfiType::StrRef => format!("let {n} = mcp::arg_str(arguments, \"{n}\")?;"),
+            FfiType::BytesRef => format!(
+                "let {n}_bytes = mcp::arg_bytes(arguments, \"{n}\")?;\n            let {n} = {n}_bytes.as_slice();"
+            ),
+            FfiType::StrataBuffer => format!(
+                "let {n}_bytes = mcp::arg_bytes(arguments, \"{n}\")?;\n            let {n} = ::tpt_weave_strata::StrataBuffer::from_slice(&{n}_bytes);"
+            ),
+            FfiType::Unit => continue,
+        };
+        decode.push_str(&format!("                {line}\n"));
+        inputs.push(format!("(\"{n}\", {})", contract_value(param)));
+        call_args.push(n.clone());
+    }
+    let call = format!("{}({})", fn_path(export, host), call_args.join(", "));
+    let inputs_expr = if inputs.is_empty() {
+        "&[]".to_string()
+    } else {
+        format!("&[{}]", inputs.join(", "))
+    };
+    let invoke = |body: String, view: &str| {
+        format!(
+            "gateway().invoke(\n                    token,\n                    \"{}\",\n                    Origin::Mcp,\n                    {inputs_expr},\n                    {body},\n                    {view},\n                )",
+            export.name
+        )
+    };
+    let tail = match export.ret {
+        FfiType::Unit => format!(
+            "                {};\n                Ok(serde_json::Value::Null)\n",
+            invoke(format!("|| {{ {call}; Ok(()) }}"), "|_| None")
+        ),
+        FfiType::Scalar(scalar) => {
+            let view = match scalar {
+                Scalar::Bool => "|result| Some(Value::Bool(*result))".to_string(),
+                other => format!("|result| Some({})", scalar_value(other, "*result")),
+            };
+            format!(
+                "                let result = {}?;\n                Ok(serde_json::Value::from(result))\n",
+                invoke(format!("|| Ok({call})"), &view)
+            )
+        }
+        _ => format!(
+            "                let result = {}?;\n                Ok(mcp::buffer_summary(&result))\n",
+            invoke(
+                format!("|| Ok({call})"),
+                "|result| Some(Value::Bytes(result.as_slice()))"
+            )
+        ),
+    };
+    format!(
+        "            \"{}\" => {{\n{decode}{tail}            }}\n",
+        export.tool_name()
+    )
+}
+
+/// Rust spelling of a scalar parameter's type.
+fn param_rust(param: &Param) -> &'static str {
+    match param.ty {
+        FfiType::Scalar(scalar) => scalar.rust_name(),
+        _ => "",
+    }
 }
 
 fn rust_shim_fn(export: &ExportSpec, host: &str) -> String {
@@ -699,7 +837,7 @@ fn mcp_tool(export: &ExportSpec) -> Value {
         },
     });
     if export.ret != FfiType::Unit {
-        tool["outputSchema"] = json_schema(export.ret);
+        tool["outputSchema"] = json_output_schema(export.ret);
     }
     tool
 }

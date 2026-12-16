@@ -1196,6 +1196,7 @@ dependencies = [
 name = "tpt-weave-gateway"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "tpt-weave-sandbox",
  "tpt-weave-strata",
  "tpt-weave-telemetry",
