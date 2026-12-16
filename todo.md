@@ -607,10 +607,9 @@ Status (2026-12-16): implemented in `tpt-weave-strata`, `tpt-weave-macros`, `tpt
 command, the FFI doctor checks, and `examples/ffi-pilot`. See `docs/ffi.md` for what was run and what was not.
 Open items, left unchecked on purpose: the tpt-strata layout and memoryview/Uint8Array zero-copy (the Python
 and JS paths copy); the askama template engine (we use format strings); tpt-invariant and tpt-solver
-integration; MCP server routing and per-client grants (the gateway exists but no MCP host registers exports);
-the MCP zero-copy vs summary response choice; the C ABI carrying counter-example text; telemetry entry tracing,
+integration; the MCP zero-copy vs summary response choice (the pilot MCP host returns summaries only); the C ABI carrying counter-example text; telemetry entry tracing,
 OpenTelemetry delivery and the dashboard being served; the pilot on tpt-gis and tpt-kinetix (not in this
-workspace) and tpt-solver (not modified); JS and MCP end-to-end validation; and the check across all 300 repos.
+workspace) and tpt-solver (not modified); JS and MCP end-to-end validation on the pilot repos (the pilot has a stdio MCP test); and the check across all 300 repos.
 
 
 ### 21.1 — Type Registry (tpt-weave-strata)
@@ -641,13 +640,13 @@ workspace) and tpt-solver (not modified); JS and MCP end-to-end validation; and 
 - [x] Validate inputs against #[requires] contracts (pre-condition).
 - [x] Validate outputs against #[ensures] contracts (post-condition).
 - [x] Return structured counter-example errors naming the exact data point that violated the invariant.
-- [ ] Integrate pre/post checks into the MCP tool execution path.
+- [x] Integrate pre/post checks into the MCP tool execution path.
 
 ### 21.4 — Capability Security (tpt-weave-sandbox)
 
 - [x] Create tpt-weave-sandbox crate.
 - [x] Implement capability tokens (e.g. geo:read, media:transcode).
-- [ ] Grant capabilities to each MCP client on connect.
+- [x] Grant capabilities to each MCP client on connect (stdio: one client per process, grants issued at startup from PILOT_GRANTS).
 - [x] Enforce capabilities at the FFI boundary, independent of OS permissions.
 - [x] Reject unauthorized calls immediately, before verification or execution.
 - [x] Apply token-based access control to external FFI callers.
@@ -685,7 +684,7 @@ workspace) and tpt-solver (not modified); JS and MCP end-to-end validation; and 
 
 - [x] Implement the #[weave_export] attribute macro (domain, capability, description, requires, ensures).
 - [x] Make bindgen read #[weave_export] metadata and generate the C header, Python wrapper, JS wrapper, and MCP tool schema.
-- [ ] Implement the MCP call path: sandbox check, pre-verification, execution, post-verification, telemetry, response.
+- [x] Implement the MCP call path: sandbox check, pre-verification, execution, post-verification, telemetry, response.
 - [ ] Return a zero-copy reference or a serialized summary, depending on client capability.
 
 ### Dependency policy

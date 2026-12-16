@@ -107,6 +107,14 @@ Note: over the C ABI a violation is a status code. The counter-example text
 is available from the Rust gateway (`GatewayError::message`) and can be sent
 to MCP clients, but the C ABI does not carry it yet.
 
+## MCP calls
+
+The generated shim has `MCP_TOOLS` (the `mcp-tools.json` text) and
+`mcp_call(token, tool, arguments)`. `mcp_call` decodes JSON arguments, invokes
+the gateway with origin MCP, and returns the result as JSON. Byte inputs are
+JSON integer arrays (0–255). A gateway refusal, a failed contract, or an
+unknown tool becomes a tool error, not a protocol error.
+
 ## Capabilities
 
 `tpt-weave-sandbox` issues tokens with grants such as `geo:load_cog` or
@@ -149,9 +157,15 @@ What has not been run:
   (`syn`), but nothing compiles them: there is no C++ toolchain here and
   PyO3 and napi-rs are not dependencies of this workspace.
 - The JavaScript path is not exercised.
-- The MCP server does not route tool calls through the gateway. The gateway
-  is the execution path, but a host binary has to register executable exports
-  to serve them, and no such host exists yet.
+- The MCP host in `examples/ffi-pilot` (`mcp-pilot`, stdio) serves the three
+  exports through the gateway. `tests/mcp_stdio.rs` covers the handshake,
+  `tools/list`, a successful call, a missing argument, and an unknown export.
+  Its protocol version is 2025-06-18; other MCP clients are not tested.
+- MCP responses for `StrataBuffer` outputs are summaries (`{len, preview}`),
+  not zero-copy references. The spec's choice by client capability is not
+  implemented.
+- Grants are issued once, at process start, from `PILOT_GRANTS`. Over stdio
+  there is one client per process, so this is the connect-time grant.
 
 ## Known gaps
 
